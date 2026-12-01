@@ -6,19 +6,17 @@ namespace DeliveryService.Models
     public abstract class Transport
     {
         public string Name { get; private set; }
-
         public bool FreeTransport { get; private set; }
-
         public Transport(string name)
         {
             Name = name;
             FreeTransport = true;
         }
 
-        //метод розрахунку вартості
+ 
         public abstract double CalculateCost(Order order);
 
-        // Перевірка можливості прийняти замовлення
+      
         public virtual bool CanTake(Order order)
         {
             if (order == null)
@@ -33,7 +31,7 @@ namespace DeliveryService.Models
             return true;
         }
 
-        // Зайняти транспорт
+
         public void Busy()
         {
             FreeTransport = false;
