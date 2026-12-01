@@ -6,61 +6,30 @@ namespace DeliveryService.Services
 {
     public class DeliveryService
     {
-        private List<Transport> transports;
-        private List<Order> orders;
-        private List<Order> history;
+        private List<Transport> transports = new List<Transport>();
+        private List<Order> orders = new List<Order>();
+        private List<Order> history = new List<Order>();
+        private Dictionary<Order, Transport> communicationTransports = new Dictionary<Order, Transport>();
 
-        private Dictionary<Order, Transport> assignedTransports;
-
-        public DeliveryService()
+        public bool CommunicationTransports(Order order, Transport transport)
         {
-            transports = new List<Transport>();
-            orders = new List<Order>();
-            history = new List<Order>();
-            assignedTransports = new Dictionary<Order, Transport>();
-        }
-
-        public void AddTransport(Transport transport)
-        {
-            transports.Add(transport);
-        }
-
-        public void AddOrder(Order order)
-        {
-            orders.Add(order);
-
-        }
-
-        public bool AssignTransport(Order order, Transport transport)
-        {
-            if (!transport.FreeTransport)
-            {
-                return false;
-            }
-
             if (!transport.CanTake(order))
-            {
                 return false;
-            }
 
-            if (assignedTransports.ContainsKey(order))
-            {
+            if (communicationTransports.ContainsKey(order))
                 return false;
-            }
 
-            assignedTransports.Add(order, transport);
-
+            communicationTransports.Add(order, transport);
             transport.Busy();
-
             return true;
         }
 
-        public bool CompleteDelivery(Order order, IPay payment)
+        public bool CompleteOrder(Order order, IPay payment)
         {
-            if (!assignedTransports.ContainsKey(order))
+            if (!communicationTransports.ContainsKey(order))
                 return false;
 
-            Transport transport = assignedTransports[order];
+            Transport transport = communicationTransports[order];
             double cost = transport.CalculateCost(order);
 
             if (!payment.Pay(cost))
@@ -71,14 +40,25 @@ namespace DeliveryService.Services
             transport.Release();
             orders.Remove(order);
             history.Add(order);
-            assignedTransports.Remove(order);
+            communicationTransports.Remove(order);
 
             return true;
         }
+
+        public void AddTransport(Transport transport)
+        {
+            transports.Add(transport);
+        }
+
+        public void AddOrder(Order order)
+        {
+            orders.Add(order);
+        }
+
+      
         public void ShowOrders()
         {
             Console.WriteLine("Активні замовлення:");
-
             foreach (Order order in orders)
             {
                 Console.WriteLine($"Номер: {order.Number}, Опис: {order.Description}");
@@ -87,7 +67,6 @@ namespace DeliveryService.Services
         public void ShowHistory()
         {
             Console.WriteLine("Історія доставок:");
-
             foreach (Order order in history)
             {
                 Console.WriteLine($"Номер: {order.Number}, Опис: {order.Description}");
@@ -96,7 +75,6 @@ namespace DeliveryService.Services
         public void ShowDeliveryCosts(Order order)
         {
             Console.WriteLine($"Вартість доставки замовлення {order.Number}:");
-
             foreach (Transport transport in transports)
             {
                 if (transport.CanTake(order))
